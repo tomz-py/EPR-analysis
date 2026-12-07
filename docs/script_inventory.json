@@ -1,0 +1,520 @@
+[
+  {
+    "filename": "fit_IsdG.m",
+    "title": "Inspect, subtract, and fit IsdG data",
+    "group": "Current MATLAB",
+    "source": "Create IsdG_EPR ZIP",
+    "purpose": "The main function has three modes: inspect the raw pair, subtract a justified blank, or fit a provisional EasySpin model.",
+    "inputs": "Two-column sample.txt and buffer.txt under data/local, or cfg paths; verified settings and EasySpin for fitting.",
+    "outputs": "Raw plots or saved CSV/MAT/PNG results under the repository results folder.",
+    "steps": [
+      "Defaults are added to cfg. NaN marks an unknown setting and is not interpreted as zero.",
+      "readTwoColumns skips comments, rejects placeholders, checks finite two-column data, and reverses a descending grid if necessary.",
+      "Fields are converted from G to mT. Sample and blank grids must align; fitting also requires uniform field spacing.",
+      "inspect displays the raw pair and returns without subtraction or EasySpin.",
+      "subtract calculates sample - cfg.bufferScale*buffer after acquisitionConfirmed and numeric-scale checks.",
+      "fit constructs Exp using supplied frequency, temperature, modulation, harmonic, mode, and the actual field axis.",
+      "Initial systems are LS1, optional LS2, and optional HS. Gaussian widths and non-reference weights vary; Lorentzian widths and HS D/E stay fixed.",
+      "The six-argument esfit call supplies lower/upper bounds. AutoScale='lsq' fits a common intensity scale; BaseLine=[] initially adds no polynomial baseline.",
+      "results.fit contains the EasySpin result. results.componentLabels records system order. saveOutput creates a new folder for each saved run."
+    ],
+    "limits": "Current ordering starts with LS1, not HS. The older fit3 code expects HS first. The user supplied a successful inspection screenshot; full fit execution was not completed here. Several acquisition settings and the population interpretation remain unverified.",
+    "path": "matlab/fit_IsdG.m",
+    "status": "Portable adaptation of recovered MATLAB function",
+    "original_script_sha256": "d942cd944831d83749e19b46bc93de26ffcdbb1c965fc25047353a235c412c61"
+  },
+  {
+    "filename": "plot_IsdG_difference.m",
+    "title": "Plot the supplied difference CSV",
+    "group": "Current MATLAB",
+    "source": "Create IsdG_EPR ZIP",
+    "purpose": "Display the previously calculated sample-minus-buffer data in MATLAB.",
+    "inputs": "results/IsdG_sample_minus_buffer.csv by default, or an explicit CSV path.",
+    "outputs": "A figure and imported table T. The function does not save a figure automatically.",
+    "steps": [
+      "readtable imports the saved difference CSV.",
+      "The saved Buffer_scale column is used when present; legacy files use a multiplier of 1.",
+      "The finite-value, field-order, and arithmetic checks validate the imported table.",
+      "plot shows the signed correction versus Field_mT; it does not perform EasySpin fitting."
+    ],
+    "limits": "Keep track of the saved buffer multiplier. Arithmetic validation does not establish matched sample/blank acquisition response.",
+    "path": "matlab/plot_IsdG_difference.m",
+    "status": "Portable adaptation of recovered MATLAB function",
+    "original_script_sha256": "de16f4e6ce6a18ce05105dc86c51ac32533828f0896b6e1033ca21e1daabca36"
+  },
+  {
+    "filename": "plot_epr_reference.py",
+    "title": "Reproduce the reference graph in Python / VS Code",
+    "group": "Python reference plot",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Read the original comparison CSV, recalculate sample minus buffer, check the saved difference, and draw the reference plot.",
+    "inputs": "A legacy named-column CSV supplied with --data, or data/local/epr_corrected_data.csv; Matplotlib.",
+    "outputs": "Reference PNG/SVG under results or --output-dir; graph window unless --no-show.",
+    "steps": [
+      "Path(__file__).resolve().parent locates the script's own folder.",
+      "csv.DictReader selects named columns so the index cannot accidentally become the field.",
+      "Decimal subtracts the original decimal intensities and validates any stored corrected column.",
+      "The field is plotted in Gauss. Finite values and ascending fields are checked.",
+      "The PNG/SVG files are saved before plt.show opens the graph."
+    ],
+    "limits": "This uses the original reference pair, not one of the five later protein traces. Those files contain different measurements.",
+    "path": "python/plot_epr_reference.py",
+    "status": "Portable adaptation of the recovered Python plotter",
+    "original_script_sha256": "510188010050cbb88fac0a4b980952fb2e34f46536b2bf962f7615ba026efcf9"
+  },
+  {
+    "filename": "process_epr.py",
+    "title": "Original two-file subtraction and plotting",
+    "group": "Historical processing helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Original two-file subtraction and plotting.",
+    "inputs": "Two pasted exports containing index, Field [G], and intensity.",
+    "outputs": "Corrected CSV; three SVG figures; source copies; validation.json; analysis notes.",
+    "steps": [
+      "The index(sample) header identifies the sample; the other supplied file is treated as blank.",
+      "read_spectrum checks headers, sequential indices, finite decimal values, and ascending fields.",
+      "All field values must match exactly. The calculation is pointwise sample-buffer.",
+      "The exported CSV is reread and each correction checked exactly with Decimal.",
+      "ReportLab creates vector figures; NumPy supplies plotting arrays and field-step summaries."
+    ],
+    "limits": "Original SOURCES use temporary upload paths. Review them before reuse. The blank header does not independently establish its chemical identity or acquisition response.",
+    "path": "archive/processing/process_epr.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "981b4ba33f7cdd7c8ef902d443f1df37cb77e6418c2ddf8a2a0929cedd29aacd"
+  },
+  {
+    "filename": "process_epr_batch.py",
+    "title": "Process five protein spectra against the named blank",
+    "group": "Historical processing helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Process five protein spectra against the named blank.",
+    "inputs": "Five listed CSVs, the named blank export, and the earlier source_buffer.txt.",
+    "outputs": "Five corrected CSVs/individual SVGs, combined CSV/overview SVG, validation and processing notes.",
+    "steps": [
+      "SAMPLES lists inputs and output labels; BUFFER_NAME selects the blank.",
+      "The blank is compared with the earlier pasted blank at its export precision.",
+      "Fields must agree within 0.000001 G. Both original field columns are retained; no interpolation is applied.",
+      "Each saved Decimal subtraction is checked after export.",
+      "Pairwise identical-point counts document similarity. The dB filenames do not trigger gain or power scaling."
+    ],
+    "limits": "Original paths are hardcoded. The later five traces differ from the reference sample and closely resemble the available blank; their physical pairing remains unresolved.",
+    "path": "archive/processing/process_epr_batch.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "a2919390661695cb5af9631ab84b2cb6fd2d09e4cd03ce1bc2193c6c35b4bc80"
+  },
+  {
+    "filename": "inspect_epr_batch.py",
+    "title": "Inspect formats and compare source traces",
+    "group": "Historical processing helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Inspect formats and compare source traces.",
+    "inputs": "The original folder's CSVs and earlier source_sample.txt/source_buffer.txt.",
+    "outputs": "Printed headers, row counts, extrema, field comparisons, and identical-point counts.",
+    "steps": [
+      "The parser accepts comma or whitespace separators for index/field/intensity.",
+      "The script prints first/middle/last values and a numerical fingerprint.",
+      "Decimal comparisons assess field agreement and repeated intensity values.",
+      "This inventories data; it does not produce a final corrected spectrum."
+    ],
+    "limits": "The original folder and work-file locations are specific to the earlier workspace.",
+    "path": "archive/processing/inspect_epr_batch.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "30fa540e4ae571b828a6ecfefa59914258096f06b22e59a53cf6163bb6e80711"
+  },
+  {
+    "filename": "verify_package_epr_batch.py",
+    "title": "Verify five corrections and make the results ZIP",
+    "group": "Historical processing helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Verify five corrections and make the results ZIP.",
+    "inputs": "The earlier batch report, original CSVs, corrected CSVs, and rendered PNGs.",
+    "outputs": "Verification report and epr_five_samples_plots_and_data.zip.",
+    "steps": [
+      "SHA-256 checks whether original files changed since processing.",
+      "Decimal validates saved subtractions and the combined table.",
+      "Pillow checks PNG readability. ZIP integrity and expected file counts are checked."
+    ],
+    "limits": "This validates arithmetic and packaging, not sample identity or experimental pairing. Re-exported files may fail hashes after a formatting-only change.",
+    "path": "archive/processing/verify_package_epr_batch.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "e525cd0e0c9f79b7f886fdcb761c1e5a2375f73d0ee4115d87fada5ce537ae84"
+  },
+  {
+    "filename": "render_plots.cjs",
+    "title": "Convert the initial SVG figures to PNG",
+    "group": "Historical image helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Rasterize existing vector figures. It performs no subtraction or fitting.",
+    "inputs": "Node.js, Sharp, and previously generated SVGs.",
+    "outputs": "PNG copies of the original three SVG figures.",
+    "steps": [
+      "fs/path locate the figures. Sharp reads each SVG at a chosen pixel density and saves a PNG.",
+      "A larger rendering density changes image resolution, not experimental information."
+    ],
+    "limits": "The Sharp import points to the original bundled installation; adapt it before reuse on another setup.",
+    "path": "archive/javascript/render_plots.cjs",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "4140b7e89429a8eb71347f702727104efda10cc593383892013b1f4f2740c383"
+  },
+  {
+    "filename": "render_epr_batch.cjs",
+    "title": "Convert the batch SVG figures to PNG",
+    "group": "Historical image helper",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Rasterize existing vector figures. It performs no subtraction or fitting.",
+    "inputs": "Node.js, Sharp, and previously generated SVGs.",
+    "outputs": "A PNG for each SVG in the five-sample output folder.",
+    "steps": [
+      "fs/path locate the figures. Sharp reads each SVG at a chosen pixel density and saves a PNG.",
+      "A larger rendering density changes image resolution, not experimental information."
+    ],
+    "limits": "The Sharp import points to the original bundled installation; adapt it before reuse on another setup.",
+    "path": "archive/javascript/render_epr_batch.cjs",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "5ad5a62182a16d20d741c0e4e5dabe9a2e078fe817f402961137dad29857af88"
+  },
+  {
+    "filename": "create_difference_plot.py",
+    "title": "Create the difference plot shown in this chat",
+    "group": "Current-chat processing / packaging helper",
+    "source": "Create IsdG_EPR ZIP",
+    "purpose": "Calculate and verify the current two-column sample-minus-buffer result and plot it in mT.",
+    "inputs": "Original paths/dependencies written in the code.",
+    "outputs": "Original output filenames specified in the listing.",
+    "steps": [
+      "read_data skips comment headers and validates finite increasing two-column input.",
+      "All 5001 field values must match exactly. Decimal calculates and verifies sample-buffer.",
+      "Divide G by 10 for mT. Matplotlib saves PNG and SVG, plus a verified CSV.",
+      "A work JSON records checks; companion notes record the limits of population inference."
+    ],
+    "limits": "Original code is retained unchanged. Folder layouts and temporary file locations may need adjustment after extraction.",
+    "path": "archive/packaging/create_difference_plot.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "cbe9ec59ebfe9ce1df18cecbcc1510b9e4e7c9d190d5376d553c586217d7a0a7"
+  },
+  {
+    "filename": "build_package.py",
+    "title": "Recover data and prepare the first IsdG package",
+    "group": "Current-chat processing / packaging helper",
+    "source": "Create IsdG_EPR ZIP",
+    "purpose": "Prepare real sample/buffer files from verified earlier uploads and record provenance.",
+    "inputs": "Original paths/dependencies written in the code.",
+    "outputs": "Original output filenames specified in the listing.",
+    "steps": [
+      "Check expected source hashes before conversion.",
+      "Remove only the index column; preserve the original field/intensity number strings.",
+      "Keep original source copies and compare every converted data row.",
+      "Prepare distribution files; no spectrum fitting occurs."
+    ],
+    "limits": "Original code is retained unchanged. Folder layouts and temporary file locations may need adjustment after extraction.",
+    "path": "archive/packaging/build_package.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "64cddc2cc37441e42c9b079dbac8a2d4febd4651e386134b00a82a202b110a77"
+  },
+  {
+    "filename": "finalize_package.py",
+    "title": "Validate and ZIP the first IsdG package",
+    "group": "Current-chat processing / packaging helper",
+    "source": "Create IsdG_EPR ZIP",
+    "purpose": "Verify real data, blank templates, source fingerprints, and archive contents.",
+    "inputs": "Original paths/dependencies written in the code.",
+    "outputs": "Original output filenames specified in the listing.",
+    "steps": [
+      "Compare converted files with the original uploaded preview files.",
+      "Require the templates to contain comments only and a PLACEHOLDER label.",
+      "Write fingerprints, reopen the ZIP, and compare every archived file byte for byte."
+    ],
+    "limits": "Original code is retained unchanged. Folder layouts and temporary file locations may need adjustment after extraction.",
+    "path": "archive/packaging/finalize_package.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "9a0a2cf762692df5e53e429a11ceda054a8d8099fe766bfcf597783f7b6c8e96"
+  },
+  {
+    "filename": "history_04_weight_only_fit.m",
+    "title": "Fit nonnegative weights to fixed HS/LS simulations",
+    "group": "Historical MATLAB snippet",
+    "source": "Explain Buffer Spin State",
+    "purpose": "Fit nonnegative weights to fixed HS/LS simulations.",
+    "inputs": "BmT, yExp, Bsim, yHS, yLS1, yLS2 in the existing workspace; Optimization Toolbox.",
+    "outputs": "Workspace results, printed weights, and/or figures shown in the code.",
+    "steps": [
+      "interp1 places component spectra onto the experiment's grid; invalid points are removed.",
+      "A=[H L1 L2 ones z] has three component columns and constant/linear baseline columns.",
+      "lsqlin fits nonnegative component coefficients while allowing either sign for the baseline coefficients.",
+      "The first three coefficients are normalized to 100. The original printed label says spin populations; physical population interpretation still needs validation.",
+      "Three panels show data/fit, separate model contributions, and residuals."
+    ],
+    "limits": "Exact recovered code blocks with context comments. Historical assumptions such as 9.5 GHz, 10 K, or D=149896 MHz are retained, not endorsed as measured settings.",
+    "path": "archive/matlab/history_04_weight_only_fit.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "5576536a92e7f2485bf8ce0ae2ca198c495ed74ce7b6c60cd41452cc9d3688d8"
+  },
+  {
+    "filename": "history_05_compare_esfit_models.m",
+    "title": "Compare HS+LS1, HS+LS2, and HS+LS1+LS2",
+    "group": "Historical MATLAB snippet",
+    "source": "Explain Buffer Spin State",
+    "purpose": "Compare HS+LS1, HS+LS2, and HS+LS1+LS2.",
+    "inputs": "yExp, BmT, and a correctly configured Exp in the workspace; EasySpin.",
+    "outputs": "Workspace results, printed weights, and/or figures shown in the code.",
+    "steps": [
+      "Interpolate the experiment onto the uniform Bfit grid.",
+      "HS, LS1, and LS2 specify Hamiltonians, broadenings, and starting weights.",
+      "VHS/VLS1/VLS2 specify deviations around the starting values; zero variation fixes a parameter.",
+      "The HS reference weight stays fixed; selected LS g values, widths, relative weights, and HS E vary.",
+      "fit1/fit2/fit3 receive three separate esfit results. Assigning an output makes these calls run without the interactive GUI.",
+      "The final historical block asks for optimized weights using input and then normalizes them. Direct extraction avoids manual transcription."
+    ],
+    "limits": "Exact recovered code blocks with context comments. Historical assumptions such as 9.5 GHz, 10 K, or D=149896 MHz are retained, not endorsed as measured settings.",
+    "path": "archive/matlab/history_05_compare_esfit_models.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "dc90c167327f5e1a5e687ba356cbb5355134ec46f42d268a403338f8fae9574e"
+  },
+  {
+    "filename": "history_06_extract_fit3_weights.m",
+    "title": "Inspect fit3 and extract optimized weights",
+    "group": "Historical MATLAB snippet",
+    "source": "Explain Buffer Spin State",
+    "purpose": "Inspect fit3 and extract optimized weights.",
+    "inputs": "Historical fit3, with systems ordered {HS,LS1,LS2}.",
+    "outputs": "Workspace results, printed weights, and/or figures shown in the code.",
+    "steps": [
+      "fieldnames lists fit-result fields. argsfit contains optimized simulation inputs.",
+      "systems=fit3.argsfit{1} retrieves the system cell array. The next lines assume HS first, LS1 second, LS2 third.",
+      "The .weight values are normalized and a ratio is printed.",
+      "The result is a normalized model-weight calculation; population interpretation requires appropriate intensity physics."
+    ],
+    "limits": "Exact recovered code blocks with context comments. Historical assumptions such as 9.5 GHz, 10 K, or D=149896 MHz are retained, not endorsed as measured settings.",
+    "path": "archive/matlab/history_06_extract_fit3_weights.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "e3e10e6893e75ec865d0c34af63b5c6930a6a9abd18e8bb337694fac08b94a52"
+  },
+  {
+    "filename": "history_07_plot_optimized_fit.m",
+    "title": "Plot the optimized fit and residual",
+    "group": "Historical MATLAB snippet",
+    "source": "Explain Buffer Spin State",
+    "purpose": "Plot the optimized fit and residual.",
+    "inputs": "Bfit, y, fit3, and the previously extracted HS_opt/LS1_opt/LS2_opt.",
+    "outputs": "Workspace results, printed weights, and/or figures shown in the code.",
+    "steps": [
+      "The first panel overlays data and fit3.fit.",
+      "The second uses y(:)-fit3.fit(:), which makes both vectors columns and avoids accidental matrix expansion.",
+      "The last commands display existing optimized system structures; they do not refit."
+    ],
+    "limits": "Exact recovered code blocks with context comments. Historical assumptions such as 9.5 GHz, 10 K, or D=149896 MHz are retained, not endorsed as measured settings.",
+    "path": "archive/matlab/history_07_plot_optimized_fit.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "335e12778c73329ab51720991420d392f262ccc8f1e21455532dd216e6689200"
+  },
+  {
+    "filename": "history_01_setup_and_inspection_commands.m",
+    "title": "Setup and command-window reference",
+    "group": "Historical MATLAB example",
+    "source": "Earlier fragments retrieved in this chat",
+    "purpose": "Setup and command-window reference.",
+    "inputs": "MATLAB; EasySpin for simulations.",
+    "outputs": "Installation information, variables, and/or figures.",
+    "steps": [
+      "addpath makes functions discoverable; genpath recursively includes subfolders.",
+      "savepath attempts to persist the MATLAB search path.",
+      "which reports the resolved function; easyspin reports installation information.",
+      "cd changes folders; dir lists files; the two function calls display the raw pair or supplied difference."
+    ],
+    "limits": "Descriptive filenames assigned to earlier command/simulation fragments, not recovered original named scripts. Alternate earlier examples used Range=[200 450] and nPoints=2048. Example frequency and temperature are not measurement records.",
+    "path": "archive/matlab/history_01_setup_and_inspection_commands.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "dcfe878c24404a2b966c2587839253bc7759b1a473db474a0747fbde5b200478"
+  },
+  {
+    "filename": "history_02_LS1_simulation_example.m",
+    "title": "Earlier single low-spin simulation example",
+    "group": "Historical MATLAB example",
+    "source": "Earlier fragments retrieved in this chat",
+    "purpose": "Earlier single low-spin simulation example.",
+    "inputs": "MATLAB; EasySpin for simulations.",
+    "outputs": "Installation information, variables, and/or figures.",
+    "steps": [
+      "clear removes workspace variables; clc clears command text; close all closes figures.",
+      "Sys defines S=1/2, three g values, and Gaussian/Lorentzian linewidths.",
+      "Exp supplies illustrative field-sweep settings.",
+      "pepper creates a simulated spectrum; the example reads no experimental file."
+    ],
+    "limits": "Descriptive filenames assigned to earlier command/simulation fragments, not recovered original named scripts. Alternate earlier examples used Range=[200 450] and nPoints=2048. Example frequency and temperature are not measurement records.",
+    "path": "archive/matlab/history_02_LS1_simulation_example.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "50b3f57d1e8b90a90d8136ea8c629ef2f444601793a379cef52bc6a4f6309bdd"
+  },
+  {
+    "filename": "history_03_three_species_simulation_example.m",
+    "title": "Earlier separate HS, LS1, and LS2 simulations",
+    "group": "Historical MATLAB example",
+    "source": "Earlier fragments retrieved in this chat",
+    "purpose": "Earlier separate HS, LS1, and LS2 simulations.",
+    "inputs": "MATLAB; EasySpin for simulations.",
+    "outputs": "Installation information, variables, and/or figures.",
+    "steps": [
+      "Three structures specify two S=1/2 starts and one S=5/2 start.",
+      "HS.g is intrinsic g near 2. Effective low-field g near 6 can arise from the high-spin level structure; its D/E is provisional here.",
+      "pepper calculates each species independently and three panels display them.",
+      "This example calls its axis B. It does not create Bsim, BmT, or yExp needed by later snippets; those require a separate consistent preparation step."
+    ],
+    "limits": "Descriptive filenames assigned to earlier command/simulation fragments, not recovered original named scripts. Alternate earlier examples used Range=[200 450] and nPoints=2048. Example frequency and temperature are not measurement records.",
+    "path": "archive/matlab/history_03_three_species_simulation_example.m",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "4f10e817aec922a748db5da41b37c93f2df3f5d0a03afb89e1a8827dd2347345"
+  },
+  {
+    "filename": "g_features_9p38GHz.py",
+    "title": "Feature-based g at 9.38 GHz",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Find selected maxima/trough and a central interpolated zero crossing, then convert their fields with g=714.47735*frequency_GHz/field_G.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Find selected maxima/trough and a central interpolated zero crossing, then convert their fields with g=714.47735*frequency_GHz/field_G.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/g_features_9p38GHz.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "66d8f3a678f68feaaace6e1850cac14b1d47919bcccae2b7985d27f83c0e7436"
+  },
+  {
+    "filename": "g_exploration_9p5GHz_example.py",
+    "title": "Early feature exploration",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Find extrema and zero crossings using an illustrative 9.5 GHz, before the user-supplied 9.38 GHz was applied.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Find extrema and zero crossings using an illustrative 9.5 GHz, before the user-supplied 9.38 GHz was applied.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/g_exploration_9p5GHz_example.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "9813d2e0e3b4c2515918f3c7773a2d619a63652aa7d6b95830b81a8bcf5ea9d9"
+  },
+  {
+    "filename": "g_selected_fields_9p38GHz.py",
+    "title": "Check selected feature g values",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Convert selected fields at the supplied 9.38 GHz and inspect raw/corrected values.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Convert selected fields at the supplied 9.38 GHz and inspect raw/corrected values.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/g_selected_fields_9p38GHz.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "0e27424422d33634cddc7d5a008cc3652c3a8c0aef67cd5589be209dbdaea87d"
+  },
+  {
+    "filename": "audit_native_buffer_DTA.py",
+    "title": "Audit the native buffer DTA",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Read a candidate big-endian float64 array, compare by index with CSVs, and save an audit; field alignment remains unverified without DSC.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Read a candidate big-endian float64 array, compare by index with CSVs, and save an audit; field alignment remains unverified without DSC.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/audit_native_buffer_DTA.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "129eabb559d75d25682e71d567902a335848c36a3c85b8d02ff322e7eb8ff1ea"
+  },
+  {
+    "filename": "compare_reexported_CSVs.py",
+    "title": "Compare re-exported CSVs",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Check indices, fields, intensity differences, and agreement at the newer export rounding precision.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Check indices, fields, intensity differences, and agreement at the newer export rounding precision.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/compare_reexported_CSVs.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "b55539ba1974e2953f8d7436c12fb2e65b8c696d907cfe842ba8678766f255a2"
+  },
+  {
+    "filename": "compare_F_sample_and_other_trace.py",
+    "title": "Inspect F sample and another trace",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Show representative intensity differences without assigning the second trace as a confirmed blank.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Show representative intensity differences without assigning the second trace as a confirmed blank.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/compare_F_sample_and_other_trace.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "dbf0d1c050bb2f009bdf21df4811ef7d6f7e24a149258f278044ed33e60c93fd"
+  },
+  {
+    "filename": "check_DTA_byte_orders.py",
+    "title": "Test DTA byte orders",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Read big/little-endian float64 candidates, test plausibility, and compare intensity arrays with CSVs.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Read big/little-endian float64 candidates, test plausibility, and compare intensity arrays with CSVs.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/check_DTA_byte_orders.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "2382b658eb84625595187ee9dfea91b27fb2c85fe9d152f54980b00a6a8c7bb2"
+  },
+  {
+    "filename": "compare_DTA_CSV_values.py",
+    "title": "Compare DTA and CSV intensities",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Count matching points and calculate RMS intensity differences; index comparisons are diagnostic only.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Count matching points and calculate RMS intensity differences; index comparisons are diagnostic only.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/compare_DTA_CSV_values.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "a3f219bfa11b116c0898519e90ddb8a547998989a6caea75399c1ccfa0512636"
+  },
+  {
+    "filename": "trace_source_comparison.py",
+    "title": "Identify the reference source trace",
+    "group": "Historical inline Python diagnostic",
+    "source": "Subtract buffer from EPR spectra",
+    "purpose": "Compare _F.CSV with the earlier pasted sample and inspect selected source/subtracted values.",
+    "inputs": "Original files and working directory referenced in the listing.",
+    "outputs": "Console diagnostics and, for some programs, a JSON audit.",
+    "steps": [
+      "Compare _F.CSV with the earlier pasted sample and inspect selected source/subtracted values.",
+      "The shell wrapper was removed; the recorded Python body is retained."
+    ],
+    "limits": "Some parsers expect earlier whitespace exports. Native DTA interpretation remains tentative without DSC metadata. These programs do not validate a physical blank correction or principal g tensor.",
+    "path": "archive/inline_diagnostics/trace_source_comparison.py",
+    "status": "Archived reference; paths adapted for publication",
+    "original_script_sha256": "08202f135f97f8a13e11f05fb5f084cc2d2a860cf0f5201ca6f40bfddbb2170c"
+  }
+]

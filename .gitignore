@@ -1,0 +1,30 @@
+# Local measurements and generated output
+data/local/*
+!data/local/.gitkeep
+results/*
+!results/.gitkeep
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+
+# Output from optional archived workflows
+archive/**/outputs/
+archive/**/work/
+
+# Local editor / operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.asv
+*.m~
+
+# Local credentials / environment settings
+.env
+.env.*
+!.env.example

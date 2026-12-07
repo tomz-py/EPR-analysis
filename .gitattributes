@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.m text
+*.py text
+*.md text
+*.csv text
